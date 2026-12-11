@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: yida-mysql
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      TZ: Asia/Shanghai
+    volumes:
+      # 數據持久化：重啟 / 重建容器不丟失
+      - ./data/mysql:/var/lib/mysql
+      # MySQL 配置：重啟 / 部署都讀這份
+      - ./conf/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+      # 首次啟動時執行，創建用戶與權限
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
